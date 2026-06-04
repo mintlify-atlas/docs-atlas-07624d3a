@@ -1,0 +1,29 @@
+---
+title: "Stopping QEMU Virtual Machines with Ozone"
+sidebarTitle: "Stop VM"
+description: "The qemu.Stop() function sends a system_powerdown command to gracefully shut down a running QEMU virtual machine."
+---
+
+`qemu.Stop()` provides a clean shutdown path for a running QEMU virtual machine. When called, it prints a status message to stdout and then executes the `system_powerdown` command, which triggers an ACPI power-down event inside the guest. Any error returned by the command is printed to stdout.
+
+## Usage
+
+```go
+import "github.com/stratosphere-ve/ozone/qemu"
+
+func main() {
+    qemu.Stop()
+}
+```
+
+## How It Works
+
+`Stop()` calls `exec.Command("system_powerdown")` and runs it via `cmd.Output()`. This issues a graceful shutdown signal to the running VM rather than terminating the QEMU process outright.
+
+<Note>
+  `system_powerdown` sends an ACPI shutdown signal to the guest. This gives the guest operating system the opportunity to flush disk buffers, stop services, and unmount filesystems cleanly — equivalent to pressing the physical power button on a real machine. It is preferable to a hard kill (`SIGKILL` on the QEMU process) whenever data integrity matters.
+</Note>
+
+<Tip>
+  To understand the full VM lifecycle — from configuration loading through launch — see the [Start VM](/qemu/start) page.
+</Tip>

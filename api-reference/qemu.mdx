@@ -1,0 +1,70 @@
+---
+title: "qemu Package — QEMU Lifecycle API Reference"
+sidebarTitle: "qemu"
+description: "API reference for the qemu package: Start() and Stop() functions for managing QEMU virtual machine lifecycle in Ozone."
+---
+
+The `qemu` package provides the runtime lifecycle interface for Ozone-managed virtual machines. It wraps `qemu-system-x86_64` invocations and QMP control commands behind two simple Go functions — `Start` and `Stop` — so that callers never need to construct raw command strings or manage process handles directly.
+
+```go
+import "github.com/stratosphere-ve/ozone/qemu"
+```
+
+---
+
+## qemu.Start()
+
+```go
+func Start()
+```
+
+`Start` launches an interactive prompt asking for the name of the VM to start, then reads the corresponding configuration from `vms/<vmname>.json` via `vmparser.VMParser`. If the config file cannot be read, the function prints an error message and returns early.
+
+On success, it prints the loaded VM info struct to stdout and spawns a `qemu-system-x86_64` subprocess with the following fixed command-line flags:
+
+| Flag | Value | Purpose |
+|---|---|---|
+| `-machine` | `q35` | Selects the Q35 chipset (PCIe, IOMMU-capable) |
+| `-m` | `<memsize>` | Sets guest memory from the package-level `memsize` variable |
+| `-smp` | `4` | Configures 4 symmetric multi-processing vCPUs |
+| `-drive` | `file=myvm.qcow2,format=qcow2` | Attaches the primary qcow2 disk image |
+| `-cdrom` | `debian.iso` | Attaches a Debian installer ISO as a virtual CD-ROM |
+| `-boot` | `d` | Sets boot order to CD-ROM first |
+| `-qmp` | `tcp:127.0.0.1:4444,server,nowait` | Opens a QMP control socket on localhost port 4444 |
+
+The full assembled command is:
+
+```bash
+qemu-system-x86_64 \
+  -machine q35 \
+  -m <memsize> \
+  -smp 4 \
+  -drive file=myvm.qcow2,format=qcow2 \
+  -cdrom debian.iso \
+  -boot d \
+  -qmp tcp:127.0.0.1:4444,server,nowait
+```
+
+Any output from the QEMU process is captured and printed to stdout. If the subprocess exits with a non-zero status, the error is printed but execution continues. `Start` has no return value.
+
+<Note>
+  The QMP socket is opened at `tcp:127.0.0.1:4444` with `server,nowait`, meaning QEMU begins listening immediately without blocking for a client connection. This socket is used by `Stop` (and any external tooling) to issue machine control commands to the running VM.
+</Note>
+
+<Tip>
+  For a comprehensive reference on all `qemu-system-x86_64` command-line options — including alternative machine types, CPU models, network backends, and display drivers — see the [QEMU Options page on the Gentoo Wiki](https://wiki.gentoo.org/wiki/QEMU/Options).
+</Tip>
+
+---
+
+## qemu.Stop()
+
+```go
+func Stop()
+```
+
+`Stop` sends a graceful shutdown signal to the running VM by executing the `system_powerdown` command. It prints `"stopping qemu"` to stdout before invoking the command, then captures and prints any output returned by the process. If the command exits with a non-zero status, the error is printed to stdout. `Stop` has no return value.
+
+<Note>
+  `system_powerdown` requests an ACPI power-down event, giving the guest operating system an opportunity to shut down cleanly. This is equivalent to pressing the physical power button on a real machine — the guest is expected to handle the event and halt gracefully rather than being terminated immediately.
+</Note>

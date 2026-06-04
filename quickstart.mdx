@@ -1,47 +1,155 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get Started with Ozone in Go"
+sidebarTitle: "Quickstart"
+description: "Learn how to install Ozone, define your first VM configuration file, and start a QEMU virtual machine in a few steps."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+In this guide you will install the Ozone library, create a JSON VM configuration file, parse it with the `vmparser` package, and boot your first QEMU virtual machine using `qemu.Start()` — all from a single Go program.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+
+  <Step title="Prerequisites">
+    Before you begin, make sure the following tools are installed on your system:
+
+    - **Go 1.21 or later** — [Download Go](https://go.dev/dl/)
+    - **`qemu-system-x86_64`** — Install via your system's package manager, for example:
 
     ```bash
-    npm install your-package
+    # Debian / Ubuntu
+    sudo apt install qemu-system-x86
+
+    # Fedora / RHEL
+    sudo dnf install qemu-system-x86
+
+    # macOS (Homebrew)
+    brew install qemu
     ```
+
+    The Ozone module path is `github.com/stratosphere-ve/ozone`. Your own module must be initialised with `go mod init` before adding Ozone as a dependency.
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+
+  <Step title="Install Ozone">
+    Add Ozone to your Go module:
 
     ```bash
-    your-cli init
+    go get github.com/stratosphere-ve/ozone
     ```
+
+    This fetches both the `qemu` and `vmparser` packages and records the dependency in your `go.mod` and `go.sum` files.
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+
+  <Step title="Create a VM config file">
+    Ozone reads VM definitions from JSON files stored in a `vms/` directory relative to your working directory. Create the directory and add a config file for your first VM:
 
     ```bash
-    your-cli start
+    mkdir -p vms
     ```
+
+    ```json vms/myvm.json
+    {
+      "vm": {
+        "name": "myvm",
+        "uuid": "550e8400-e29b-41d4-a716-446655440000",
+        "created_at": "2024-01-01T00:00:00Z"
+      },
+      "cpu": {
+        "cores": 4,
+        "type": "host"
+      },
+      "memory": {
+        "size_mb": 2048
+      },
+      "network": {
+        "interface": "virtio",
+        "type": "user",
+        "mac": "52:54:00:12:34:56"
+      },
+      "disk": {
+        "name": "myvm",
+        "path": "myvm.qcow2",
+        "size_gb": 20,
+        "format": "qcow2"
+      }
+    }
+    ```
+
+    The file name (without the `.json` extension) is the VM name you will pass to `vmparser.VMParser`.
+
+    <Tip>
+      See the [VM Configuration](/vm-config/overview) page for a full description of every field, including all supported CPU types, network modes, and disk formats.
+    </Tip>
   </Step>
+
+  <Step title="Parse the VM config">
+    Use `vmparser.VMParser` to load the full VM definition into a strongly-typed `*vmparser.VM` struct:
+
+    ```go main.go
+    package main
+
+    import (
+        "fmt"
+        "log"
+
+        "github.com/stratosphere-ve/ozone/vmparser"
+    )
+
+    func main() {
+        vm, err := vmparser.VMParser("myvm")
+        if err != nil {
+            log.Fatalf("failed to parse VM config: %v", err)
+        }
+
+        fmt.Printf("VM name:    %s\n", vm.VM.Name)
+        fmt.Printf("CPU cores:  %d\n", vm.CPU.Cores)
+        fmt.Printf("Memory:     %d MB\n", vm.Memory.SizeMB)
+        fmt.Printf("Disk path:  %s\n", vm.Disk.Path)
+        fmt.Printf("MAC:        %s\n", vm.Network.MAC)
+    }
+    ```
+
+    `VMParser` constructs the file path as `vms/<vmname>.json` and unmarshals the JSON into the `VM` struct, which contains nested `VMInfo`, `CPU`, `Memory`, `Network`, and `Disk` fields.
+  </Step>
+
+  <Step title="Start the VM">
+    Call `qemu.Start()` to boot the virtual machine. The function prompts you for the VM name, parses its config, and launches `qemu-system-x86_64` with the `q35` machine type and a QMP socket on port 4444:
+
+    ```go main.go
+    package main
+
+    import (
+        "github.com/stratosphere-ve/ozone/qemu"
+    )
+
+    func main() {
+        qemu.Start()
+    }
+    ```
+
+    Run your program:
+
+    ```bash
+    go run main.go
+    ```
+
+    You will see the prompt:
+
+    ```
+    What VM would you like to start?
+    ```
+
+    Type your VM name (e.g. `myvm`) and press Enter. Ozone will parse `vms/myvm.json`, print the resolved `VM` struct, and execute the QEMU process.
+
+    <Note>
+      `qemu.Start()` currently reads the VM name interactively from standard input using `fmt.Scanln`. If you need non-interactive or programmatic startup, call `vmparser.VMParser` directly with your VM name and construct the `exec.Command` yourself based on the returned config.
+    </Note>
+  </Step>
+
 </Steps>
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## Next Steps
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+Now that your first VM is running, explore the rest of the Ozone documentation:
+
+- **[VM Configuration](/vm-config/overview)** — Learn every field in the VM JSON schema and how the per-resource writer functions (`VMParserWriterCPU`, `VMParserWriterMemory`, etc.) let you update config files in place.
+- **[QEMU Management](/qemu/start)** — Understand how `qemu.Stop()` sends `system_powerdown` and how Ozone communicates with a running VM over QMP.
+- **[API Reference](/api-reference)** — Full reference for all exported functions and types in the `qemu` and `vmparser` packages.

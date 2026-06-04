@@ -1,0 +1,84 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Ozone",
+  "projectDescription": "Ozone is Stratosphere's Go library for managing QEMU virtual machines — handling VM lifecycle (start/stop), parsing VM configuration files, and reading or writing per-resource VM properties.",
+  "theme": "aspen",
+  "primaryColor": "#735fba",
+  "lightColor": "#dadaf9",
+  "darkColor": "#54447c",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": ["introduction", "quickstart"]
+      },
+      {
+        "group": "VM Configuration",
+        "pages": [
+          "vm-config/overview",
+          "vm-config/schema",
+          "vm-config/reading",
+          "vm-config/writing"
+        ]
+      },
+      {
+        "group": "QEMU Management",
+        "pages": [
+          "qemu/start",
+          "qemu/stop"
+        ]
+      },
+      {
+        "group": "API Reference",
+        "pages": [
+          "api-reference/vmparser",
+          "api-reference/qemu"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Start and stop QEMU virtual machines via qemu-system-x86_64",
+    "Parse VM configuration JSON files into typed Go structs",
+    "Read individual VM resource properties (CPU, memory, network, disk)",
+    "Write and update individual VM resource properties back to config files",
+    "QMP (QEMU Machine Protocol) support over TCP for machine control",
+    "Typed Go structs for VM, CPU, Memory, Network, and Disk resources"
+  ],
+  "publicApiSurface": [
+    "qemu.Start()",
+    "qemu.Stop()",
+    "vmparser.VMParser(vmname string) (*VM, error)",
+    "vmparser.VMParserVMInfo(vmname string) (*VMInfo, error)",
+    "vmparser.VMParserCPU(vmname string) (*CPU, error)",
+    "vmparser.VMParserMemory(vmname string) (*Memory, error)",
+    "vmparser.VMParserNetwork(vmname string) (*Network, error)",
+    "vmparser.VMParserDisk(vmname string) (*Disk, error)",
+    "vmparser.VMParserWriterInfo(info VMInfo) error",
+    "vmparser.VMParserWriterCPU(vmname string, cpu CPU) error",
+    "vmparser.VMParserWriterMemory(vmname string, memory Memory) error",
+    "vmparser.VMParserWriterDisk(vmname string, disk Disk) error",
+    "vmparser.VMParserWriterNetwork(vmname string, network Network) error",
+    "vmparser.GetVM(vmname string) (*VM, error)",
+    "vmparser.GetCPU(vmname string) (*CPU, error)",
+    "vmparser.GetCPUCores(vmname string) (int, error)",
+    "vmparser.GetCPUType(vmname string) (string, error)",
+    "vmparser.GetMemory(vmname string) (*Memory, error)",
+    "vmparser.GetMemorySizeMB(vmname string) (int, error)",
+    "vmparser.GetNetwork(vmname string) (*Network, error)",
+    "vmparser.GetMAC(vmname string) (string, error)",
+    "vmparser.GetInterface(vmname string) (string, error)",
+    "vmparser.GetDisk(vmname string) (*Disk, error)",
+    "vmparser.GetDiskSizeGB(vmname string) (float64, error)",
+    "vmparser.GetDiskPath(vmname string) (string, error)",
+    "vmparser.GetVMInfo(vmname string) (*VMInfo, error)",
+    "vmparser.GetVMName(vmname string) (string, error)",
+    "vmparser.GetVMUUID(vmname string) (string, error)",
+    "type VM struct",
+    "type VMInfo struct",
+    "type CPU struct",
+    "type Memory struct",
+    "type Network struct",
+    "type Disk struct"
+  ]
+}
