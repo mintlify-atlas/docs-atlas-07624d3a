@@ -1,7 +1,7 @@
 ---
-title: "VM Configuration in Ozone"
+title: "VM Configuration File Structure and Schema in Ozone"
 sidebarTitle: "Overview"
-description: "Ozone stores virtual machine configuration as JSON files in a vms/ directory. Each file describes a VM's identity, CPU, memory, network, and disk resources."
+description: "Ozone stores each virtual machine as a JSON file in vms/. Learn how configs are structured and how the vmparser package maps them to typed Go structs."
 ---
 
 Ozone represents every managed virtual machine as a single JSON file stored on disk. When you create or register a VM, Ozone writes a configuration file into a local `vms/` directory. All subsequent operations — starting, inspecting, or modifying a VM — read from that file, making the configuration the single source of truth for the machine's desired state.
@@ -10,7 +10,7 @@ Ozone represents every managed virtual machine as a single JSON file stored on d
 
 Each configuration file is named after the virtual machine it describes:
 
-```
+```text
 vms/<vmname>.json
 ```
 

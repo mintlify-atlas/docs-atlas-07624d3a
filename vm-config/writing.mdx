@@ -1,7 +1,7 @@
 ---
-title: "Writing VM Configuration with Ozone"
+title: "How to Write VM Configuration Files in Ozone vmparser"
 sidebarTitle: "Writing Configs"
-description: "Use Ozone's vmparser writer functions to update individual VM resource fields in JSON config files without overwriting unrelated configuration sections."
+description: "Learn how to use vmparser writer functions to update VM config sections on disk without overwriting unrelated fields using the read-merge-write pattern."
 ---
 
 Ozone's `vmparser` writer functions follow a read-merge-write pattern: each function reads the existing `vms/<vmname>.json` file, replaces only the target section with the new value, then serialises the full `VM` struct back to disk using `json.MarshalIndent`. This means calling `VMParserWriterCPU` to update CPU settings will never touch the disk, memory, or network sections of the same file.

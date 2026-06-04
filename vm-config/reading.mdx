@@ -1,7 +1,7 @@
 ---
-title: "Reading VM Configuration with Ozone"
+title: "How to Read VM Configuration Files in Ozone vmparser"
 sidebarTitle: "Reading Configs"
-description: "Use Ozone's vmparser package to parse VM JSON configuration files into typed Go structs. Covers VMParser and all individual resource getter functions."
+description: "Learn how to use vmparser reader functions to load typed VM config structs from disk, from full VM objects down to individual field getter functions."
 ---
 
 The `vmparser` package provides a suite of functions for reading VM configuration from `vms/<vmname>.json`. Every function accepts a VM name string, resolves the file path automatically, and returns a typed Go value. You can read the entire `VM` struct in one call, or use the targeted getter functions to retrieve a specific resource section or even a single field.

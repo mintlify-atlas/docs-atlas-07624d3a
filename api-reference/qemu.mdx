@@ -4,7 +4,7 @@ sidebarTitle: "qemu"
 description: "API reference for the qemu package: Start() and Stop() functions for managing QEMU virtual machine lifecycle in Ozone."
 ---
 
-The `qemu` package provides the runtime lifecycle interface for Ozone-managed virtual machines. It wraps `qemu-system-x86_64` invocations and QMP control commands behind two simple Go functions — `Start` and `Stop` — so that callers never need to construct raw command strings or manage process handles directly.
+The `qemu` package provides the runtime lifecycle interface for Ozone-managed virtual machines. It wraps `qemu-system-x86_64` invocations and process control behind two simple Go functions — `Start` and `Stop` — so that callers never need to construct raw command strings or manage process handles directly.
 
 ```go
 import "github.com/stratosphere-ve/ozone/qemu"
@@ -25,7 +25,7 @@ On success, it prints the loaded VM info struct to stdout and spawns a `qemu-sys
 | Flag | Value | Purpose |
 |---|---|---|
 | `-machine` | `q35` | Selects the Q35 chipset (PCIe, IOMMU-capable) |
-| `-m` | `<memsize>` | Sets guest memory from the package-level `memsize` variable |
+| `-m` | *(empty string)* | Guest memory argument — sourced from the package-level `memsize` variable, which is initialized to `""` |
 | `-smp` | `4` | Configures 4 symmetric multi-processing vCPUs |
 | `-drive` | `file=myvm.qcow2,format=qcow2` | Attaches the primary qcow2 disk image |
 | `-cdrom` | `debian.iso` | Attaches a Debian installer ISO as a virtual CD-ROM |
@@ -37,7 +37,7 @@ The full assembled command is:
 ```bash
 qemu-system-x86_64 \
   -machine q35 \
-  -m <memsize> \
+  -m "" \
   -smp 4 \
   -drive file=myvm.qcow2,format=qcow2 \
   -cdrom debian.iso \
@@ -48,7 +48,7 @@ qemu-system-x86_64 \
 Any output from the QEMU process is captured and printed to stdout. If the subprocess exits with a non-zero status, the error is printed but execution continues. `Start` has no return value.
 
 <Note>
-  The QMP socket is opened at `tcp:127.0.0.1:4444` with `server,nowait`, meaning QEMU begins listening immediately without blocking for a client connection. This socket is used by `Stop` (and any external tooling) to issue machine control commands to the running VM.
+  The package-level variable `memsize` is declared as `var memsize string = ""` and is not read from any configuration file. As a result, the `-m` flag is passed with an empty string value in the current implementation.
 </Note>
 
 <Tip>
@@ -63,8 +63,8 @@ Any output from the QEMU process is captured and printed to stdout. If the subpr
 func Stop()
 ```
 
-`Stop` sends a graceful shutdown signal to the running VM by executing the `system_powerdown` command. It prints `"stopping qemu"` to stdout before invoking the command, then captures and prints any output returned by the process. If the command exits with a non-zero status, the error is printed to stdout. `Stop` has no return value.
+`Stop` prints `"stopping qemu"` to stdout and then runs `system_powerdown` as a local subprocess via `exec.Command`. Any output from the process is captured and printed to stdout. If the command exits with a non-zero status, the error is printed to stdout. `Stop` has no return value.
 
-<Note>
-  `system_powerdown` requests an ACPI power-down event, giving the guest operating system an opportunity to shut down cleanly. This is equivalent to pressing the physical power button on a real machine — the guest is expected to handle the event and halt gracefully rather than being terminated immediately.
-</Note>
+<Warning>
+  `Stop` does **not** send a QMP command to the running VM. It calls `exec.Command("system_powerdown")` as a standalone local process. Ensure that `system_powerdown` is present and executable in your `PATH` for this function to work as intended.
+</Warning>

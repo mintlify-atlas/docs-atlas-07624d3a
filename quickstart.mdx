@@ -45,7 +45,7 @@ In this guide you will install the Ozone library, create a JSON VM configuration
     mkdir -p vms
     ```
 
-    ```json vms/myvm.json
+    ```json
     {
       "vm": {
         "name": "myvm",
@@ -73,7 +73,7 @@ In this guide you will install the Ozone library, create a JSON VM configuration
     }
     ```
 
-    The file name (without the `.json` extension) is the VM name you will pass to `vmparser.VMParser`.
+    Save this file as `vms/myvm.json`. The file name without the `.json` extension is the VM name you will pass to `vmparser.VMParser`.
 
     <Tip>
       See the [VM Configuration](/vm-config/overview) page for a full description of every field, including all supported CPU types, network modes, and disk formats.
@@ -83,7 +83,7 @@ In this guide you will install the Ozone library, create a JSON VM configuration
   <Step title="Parse the VM config">
     Use `vmparser.VMParser` to load the full VM definition into a strongly-typed `*vmparser.VM` struct:
 
-    ```go main.go
+    ```go
     package main
 
     import (
@@ -111,9 +111,9 @@ In this guide you will install the Ozone library, create a JSON VM configuration
   </Step>
 
   <Step title="Start the VM">
-    Call `qemu.Start()` to boot the virtual machine. The function prompts you for the VM name, parses its config, and launches `qemu-system-x86_64` with the `q35` machine type and a QMP socket on port 4444:
+    Call `qemu.Start()` to boot the virtual machine. The function prompts you for the VM name via stdin, parses its config with `vmparser.VMParser`, and launches `qemu-system-x86_64` with the `q35` machine type, four vCPUs (`-smp 4`), and a QMP socket on port 4444:
 
-    ```go main.go
+    ```go
     package main
 
     import (
@@ -140,7 +140,7 @@ In this guide you will install the Ozone library, create a JSON VM configuration
     Type your VM name (e.g. `myvm`) and press Enter. Ozone will parse `vms/myvm.json`, print the resolved `VM` struct, and execute the QEMU process.
 
     <Note>
-      `qemu.Start()` currently reads the VM name interactively from standard input using `fmt.Scanln`. If you need non-interactive or programmatic startup, call `vmparser.VMParser` directly with your VM name and construct the `exec.Command` yourself based on the returned config.
+      `qemu.Start()` reads the VM name interactively from standard input using `fmt.Scanln`. If you need non-interactive or programmatic startup, call `vmparser.VMParser` directly with your VM name and construct the `exec.Command` yourself based on the returned config.
     </Note>
   </Step>
 
@@ -151,5 +151,5 @@ In this guide you will install the Ozone library, create a JSON VM configuration
 Now that your first VM is running, explore the rest of the Ozone documentation:
 
 - **[VM Configuration](/vm-config/overview)** — Learn every field in the VM JSON schema and how the per-resource writer functions (`VMParserWriterCPU`, `VMParserWriterMemory`, etc.) let you update config files in place.
-- **[QEMU Management](/qemu/start)** — Understand how `qemu.Stop()` sends `system_powerdown` and how Ozone communicates with a running VM over QMP.
-- **[API Reference](/api-reference)** — Full reference for all exported functions and types in the `qemu` and `vmparser` packages.
+- **[QEMU Management](/qemu/start)** — Understand how `qemu.Stop()` runs `system_powerdown` and how Ozone exposes a QMP socket for communicating with a running VM.
+- **[API Reference](/api-reference/vmparser)** — Full reference for all exported functions and types in the `qemu` and `vmparser` packages.

@@ -1,10 +1,10 @@
 ---
-title: "Stopping QEMU Virtual Machines with Ozone"
+title: "Stop a Running QEMU Virtual Machine with Ozone's qemu.Stop()"
 sidebarTitle: "Stop VM"
-description: "The qemu.Stop() function sends a system_powerdown command to gracefully shut down a running QEMU virtual machine."
+description: "The qemu.Stop() function runs system_powerdown as a local executable to initiate a VM shutdown sequence and captures its output for error reporting."
 ---
 
-`qemu.Stop()` provides a clean shutdown path for a running QEMU virtual machine. When called, it prints a status message to stdout and then executes the `system_powerdown` command, which triggers an ACPI power-down event inside the guest. Any error returned by the command is printed to stdout.
+`qemu.Stop()` provides a shutdown path for a running QEMU virtual machine. When called, it prints a status message to stdout and then runs `system_powerdown` as a local executable using `exec.Command`. Any output or error returned by the process is printed to stdout.
 
 ## Usage
 
@@ -18,11 +18,11 @@ func main() {
 
 ## How It Works
 
-`Stop()` calls `exec.Command("system_powerdown")` and runs it via `cmd.Output()`. This issues a graceful shutdown signal to the running VM rather than terminating the QEMU process outright.
+`Stop()` calls `exec.Command("system_powerdown")` and executes it via `cmd.Output()`. This invokes `system_powerdown` as a local process on the host — it does **not** send a QMP command over the TCP socket that `qemu.Start()` opens on `127.0.0.1:4444`. The two functions operate independently.
 
-<Note>
-  `system_powerdown` sends an ACPI shutdown signal to the guest. This gives the guest operating system the opportunity to flush disk buffers, stop services, and unmount filesystems cleanly — equivalent to pressing the physical power button on a real machine. It is preferable to a hard kill (`SIGKILL` on the QEMU process) whenever data integrity matters.
-</Note>
+<Warning>
+  Because `Stop()` runs `system_powerdown` as a standalone local executable, the binary must exist and be available on the system `PATH`. This is not a QMP protocol message. If `system_powerdown` is not installed or not found, `exec.Command` will return an error which is printed to stdout, and no shutdown will occur.
+</Warning>
 
 <Tip>
   To understand the full VM lifecycle — from configuration loading through launch — see the [Start VM](/qemu/start) page.

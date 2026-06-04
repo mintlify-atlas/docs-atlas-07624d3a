@@ -1,7 +1,7 @@
 ---
-title: "VM Configuration File Schema Reference"
+title: "Ozone VM Configuration JSON Schema Field Reference"
 sidebarTitle: "Schema"
-description: "Full JSON schema for Ozone VM configuration files. Covers VMInfo, CPU, Memory, Network, and Disk struct fields with their Go types and JSON keys."
+description: "Complete JSON field reference for Ozone VM config files. Covers all VMInfo, CPU, Memory, Network, and Disk fields with Go types and JSON keys."
 ---
 
 Every Ozone VM is described by a single JSON document stored at `vms/<vmname>.json`. The document has five top-level objects, each mapping one-to-one to a typed Go struct in the `vmparser` package. The sections below document every field, its JSON key, its Go type, and its meaning.

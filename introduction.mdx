@@ -10,7 +10,7 @@ Ozone is Stratosphere's open-source Go library for managing QEMU virtual machine
 
 Ozone is organised into two focused packages that can be used independently or together.
 
-**`qemu`** — Lifecycle management. Contains `Start()` and `Stop()` functions that translate a VM's JSON configuration into the correct `qemu-system-x86_64` invocation, using the `q35` machine type and exposing a QMP control socket over TCP on port 4444.
+**`qemu`** — Lifecycle management. Contains `Start()` and `Stop()` functions. `Start()` prompts for a VM name via stdin, calls `vmparser.VMParser` to load the config, and launches `qemu-system-x86_64` with the `q35` machine type and a QMP control socket on `tcp:127.0.0.1:4444`. `Stop()` runs a `system_powerdown` command to halt the guest.
 
 **`vmparser`** — Configuration parsing and writing. Reads and writes JSON VM definition files stored under a `vms/` directory. Exposes both whole-VM accessors (`VMParser`, `GetVM`) and fine-grained, strongly-typed accessors for each resource group: CPU, memory, network, and disk.
 
@@ -26,7 +26,7 @@ Ozone is organised into two focused packages that can be used independently or t
   <Card title="QEMU Management" icon="server" href="/qemu/start">
     Understand how `qemu.Start()` and `qemu.Stop()` control the VM lifecycle.
   </Card>
-  <Card title="API Reference" icon="book" href="/api-reference">
+  <Card title="API Reference" icon="book" href="/api-reference/vmparser">
     Browse every exported function and type in the `qemu` and `vmparser` packages.
   </Card>
 </CardGroup>
@@ -42,20 +42,28 @@ Ozone is organised into two focused packages that can be used independently or t
 
 ## How It Works
 
+The diagram below shows the relationship between a VM config file, the `vmparser` package, and `qemu.Start()`.
+
 ```
 vms/myvm.json
       │
       │  vmparser.VMParser("myvm")
       ▼
-  vmparser.VM  ──────────────────────────────────────────────────►  qemu.Start()
-  (CPU / Memory / Network / Disk)                                        │
-                                                                         │  exec.Command(
-                                                                         │    "qemu-system-x86_64",
-                                                                         │    "-machine", "q35", ...
-                                                                         │    "-qmp", "tcp:127.0.0.1:4444,server,nowait"
-                                                                         │  )
-                                                                         ▼
-                                                                   Running QEMU VM
+  vmparser.VM  ──────────────────► qemu.Start()
+  (CPU / Memory / Network / Disk)       │
+                                        │  exec.Command(
+                                        │    "qemu-system-x86_64",
+                                        │    "-machine", "q35",
+                                        │    "-smp", "4",
+                                        │    "-qmp", "tcp:127.0.0.1:4444,server,nowait",
+                                        │    ...
+                                        │  )
+                                        ▼
+                                  Running QEMU VM
 ```
 
-`Start()` reads the VM name interactively, calls `vmparser.VMParser` to load the config, and then passes the parsed values to an `exec.Command` call that launches the QEMU process. `Stop()` sends the `system_powerdown` command to gracefully shut the guest down.
+`Start()` reads the VM name interactively from stdin, calls `vmparser.VMParser` to load the config from `vms/<vmname>.json`, and then launches the QEMU process via `exec.Command`. `Stop()` runs `system_powerdown` to halt the guest.
+
+<Note>
+  `qemu.Start()` reads the VM name from standard input using `fmt.Scanln`, making it interactive by design. See the [Quickstart](/quickstart) for a full walkthrough, and the [API Reference](/api-reference/vmparser) if you need to call `vmparser.VMParser` directly for non-interactive or programmatic use.
+</Note>
